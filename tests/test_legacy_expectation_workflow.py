@@ -238,7 +238,13 @@ def test_disjoint_process_shards_match_serial(tmp_path):
     other = replace(config, run_id="process-shards")
     path = tmp_path / "parallel.json"
     path.write_text(json.dumps(other.to_dict()))
-    environment = {**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")}
+    # Keep the exact upstream under test when it is a sibling checkout.
+    import photsim7
+    paths = [str(Path(__file__).resolve().parents[1] / "src"),
+             str(Path(photsim7.__file__).resolve().parent.parent)]
+    if os.environ.get("PYTHONPATH"):
+        paths.append(os.environ["PYTHONPATH"])
+    environment = {**os.environ, "PYTHONPATH": os.pathsep.join(paths)}
     processes = [subprocess.Popen([sys.executable, "-m", "et_mainsim", "run", "et-legacy-expectation",
         "--config", str(path), "--shard-count", "2", "--shard-index", str(i)],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=environment) for i in range(2)]
