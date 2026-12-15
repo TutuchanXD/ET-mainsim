@@ -57,6 +57,13 @@ like this one with your prepared catalog and matching source IDs.
   weight makes that frame's fraction undefined and fails the group's capture
   QA. ET v2 requires a positive group denominator, so an entirely dark group
   for a requested variable target fails preflight.
+- Supply consecutive 10 s integrations. Each v2 sample stores the start and
+  the sum of the raw integrations. Preflight rejects gaps inside a group or
+  between groups using the series reader's timing tolerance. For CMOS the
+  integration includes readout. A separate CCD readout gap is unsupported.
+  Explicit `frame_start_s` are seconds from the observation start, even for
+  nonzero absolute raw indices. With a regular grid ET uses the absolute
+  raw index times 10 s.
 - The absolute start defaults to zero and must lie on a coadd boundary.
   The shard size limits the number of raw frames assigned at once and must
   accommodate a complete group. It does not change exposure timing. Shard

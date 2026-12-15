@@ -20,6 +20,7 @@ from ._detector_products import check_parent, deliver_group, reduce_scopes
 from ._group_io import _digest, _int, _json, _lock, _no_symlinks
 from .equivalent_coadd import _numeric_policy
 from .inputs import runtime_identity
+from .reference_photometry import _formal_time_intervals_are_contiguous
 from .shared_exposure import _publish_canonical_no_replace
 from .time_shards import ContinuousTimeShardPlan, plan_continuous_time_shards
 
@@ -170,6 +171,19 @@ def _validate_spec(spec):
     if (not 2 <= obs.n_raw_frames_per_coadd <= np.iinfo(np.uint16).max
             or obs.resolved_n_frames % obs.n_raw_frames_per_coadd):
         raise ValueError("ET delivery requires complete groups of 2 to 65535 raws")
+    # A v2 sample stores a start and the sum of integration times. Any gap
+    # inside it would silently move photons, even for a single-group series.
+    if obs.sampling_interval.to_value(u.s) != 10.:
+        raise ValueError("ET requires contiguous raw integrations without readout gaps")
+    if obs.frame_start_s is not None:
+        # Include the last stop so accumulated offsets are also caught in
+        # a single coadd and in the final group of a longer series.
+        edges = np.append(obs.frame_start_s, obs.frame_start_s[-1] + 10.)
+        for stride in (1, obs.n_raw_frames_per_coadd):
+            times = edges[::stride]
+            exposures = np.broadcast_to(10. * stride, times.shape)
+            if times[-1] <= times[-2] or not _formal_time_intervals_are_contiguous(times, exposures):
+                raise ValueError("ET requires contiguous raw and coadd intervals")
 
 
 def _catalog(path, spec):

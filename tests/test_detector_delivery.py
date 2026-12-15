@@ -341,6 +341,48 @@ def test_invalid_science_requests_rejected_before_render(tmp_path, fault, patter
     assert not config.directory.exists()
 
 
+@pytest.mark.parametrize("gap", ["within", "between", "readout", "accumulated", "last"])
+def test_reject_gaps_before_publishing_any_detector_data(tmp_path, gap):
+    config = make_inputs(tmp_path, scopes=1)
+    spec = read(config.spec_path)
+    obs = spec["observation"]
+    obs["observing_duration"] = None
+    if gap == "readout":
+        spec["detector"]["detector_type"] = "CCD"
+        obs["readout_duration"]["value"] = 1.
+    elif gap == "within":
+        # Even a single output interval cannot represent an internal gap.
+        obs.update(n_raw_frames_per_coadd=6, frame_start_s=[101., 111., 124., 134., 144., 154.])
+        config = replace(config, max_raw_frames_per_shard=6)
+    elif gap == "between":
+        obs["frame_start_s"] = [101., 111., 121., 146., 156., 166.]
+    elif gap == "last":
+        obs["frame_start_s"] = [101., 111., 121., 131., 141. + 6e-9, 151. + 12e-9]
+    else:
+        obs["frame_start_s"] = [101. + i * (10. + 5e-9) for i in range(6)]
+    config.spec_path.write_text(json.dumps(spec))
+    for dry_run in (True, False):
+        with pytest.raises(ValueError, match="contiguous"):
+            run_detector_delivery(config, dry_run=dry_run)
+    assert not config.directory.exists()
+
+
+def test_explicit_cmos_grid_keeps_time_independent_of_absolute_raw_identity(tmp_path):
+    config = make_inputs(tmp_path, scopes=1)
+    spec = read(config.spec_path)
+    obs = spec["observation"]
+    obs["observing_duration"] = None
+    obs["exposure_duration"]["value"] = 9.
+    obs["readout_duration"]["value"] = 1.
+    obs["frame_start_s"] = [101., 111., 121., 131., 141., 151.]
+    config.spec_path.write_text(json.dumps(spec))
+    assert run_detector_delivery(config)["status"] == "completed"
+    series = reduce_stamp_delivery_series_v1([group(config, index=i) / "target-101.h5" for i in (1, 0)])
+    np.testing.assert_array_equal(series.raw_frame_start_index, [60, 63])
+    np.testing.assert_array_equal(series.time_seconds, [101., 131.])
+    np.testing.assert_array_equal(series.exposure_seconds, [30., 30.])
+
+
 @pytest.mark.parametrize("change", ["spec", "signal", "catalog", "target_order", "psf"])
 def test_stale_inputs_never_reuse_or_mix_with_partial_output(tmp_path, change):
     config = make_inputs(tmp_path, scopes=1)

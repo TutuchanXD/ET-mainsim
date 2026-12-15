@@ -2,8 +2,8 @@ schema_version = 1
 pytest_version = "9.0.3"
 python_versions = ["3.12", "3.13"]
 # Full suite including detector delivery, cross-process shards and corruption checks.
-expected_collected = 1194
-nodeid_sha256 = "e87775a8380276a2804af1fa6418f0a244933b6cb59fe056013d5dd2fae10b10"
+expected_collected = 1200
+nodeid_sha256 = "3b7e16f3d09c8ea44244372cdf7550a34e63e8d81807431e97144a2597256f21"
 allowed_skips = [
   "tests/test_galaxy_delivery_notebooks.py::test_galaxy_delivery_notebook_is_a_read_only_raw_coverage_v2_consumer",
   "tests/test_galaxy_delivery_notebooks.py::test_galaxy_campaign_summary_notebook_only_consumes_atomic_raw_coverage_summary",
