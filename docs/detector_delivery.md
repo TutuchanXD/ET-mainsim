@@ -101,6 +101,11 @@ Each `scope-S/group-GGGGGGGG` has two publication boundaries.
    for inspection. A retry starts that entire group afresh if no parent was
    committed.
 2. The worker writes `components.npz` and one atomic `target-ID.h5` per target.
+   Each HDF5 write uses a fresh private `.delivery-*` directory under the
+   process-lifetime group lock. The worker hard-links the validated file
+   into place without replacing an existing target. A hard kill may leave
+   a partial file and writer lock in the private directory. A retry leaves
+   these files untouched and never takes them as input.
    It reads back the files, checks every field against the parent, derives
    photometry and publishes the group `complete.json`. A retry after the parent
    commit can finish missing targets without rendering. Completed groups must

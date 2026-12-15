@@ -159,6 +159,70 @@ def test_mid_delivery_retry_keeps_parent_and_committed_target(tmp_path, monkeypa
         assert not any("realization" in name for name in data.files)
 
 
+def test_sigkill_during_target_write_preserves_commits_and_can_resume(tmp_path):
+    import signal
+    import subprocess
+    import sys
+
+    config = make_inputs(tmp_path, scopes=1)
+    child = """
+import os, signal, sys
+from pathlib import Path
+import et_mainsim.stamp_delivery as delivery
+from et_mainsim.detector_delivery import DetectorDeliveryConfig, run_detector_delivery
+
+write = delivery._write_dataset
+def interrupt(handle, name, value):
+    write(handle, name, value)
+    if name == "final_dn" and "target-101.h5" in Path(handle.filename).name:
+        handle.flush()
+        os.kill(os.getpid(), signal.SIGKILL)
+
+delivery._write_dataset = interrupt
+run_detector_delivery(DetectorDeliveryConfig.from_file(sys.argv[1]))
+"""
+    process = subprocess.run(
+        [sys.executable, "-c", child, str(tmp_path / "config.json")],
+        env=_worker_environment(), capture_output=True, text=True, timeout=100,
+    )
+    assert process.returncode == -signal.SIGKILL, process.stderr
+    folder = group(config)
+    assert not (folder / "target-101.h5").exists()
+    assert not (folder / "complete.json").exists()
+    assert not (config.directory / "complete.json").exists()
+    lock, = folder.rglob(".target-101.h5.lock")
+    partial, = folder.rglob(".target-101.h5.*.partial")
+    files = [folder / "parent.json", parent_path(folder) / "manifest.json", folder / "components.npz",
+             folder / "target-202.h5", lock, partial]
+    before = [(p.stat().st_ino, p.stat().st_mtime_ns, p.read_bytes()) for p in files]
+    result = run_detector_delivery(config, worker_rank=9)
+    assert result["status"] == "completed" and result == run_detector_delivery(config, verify_only=True)
+    assert (folder / "target-101.h5").is_file()
+    assert before == [(p.stat().st_ino, p.stat().st_mtime_ns, p.read_bytes()) for p in files]
+
+
+def test_target_publication_never_replaces_a_competing_file(tmp_path, monkeypatch):
+    import et_mainsim._detector_products as products
+
+    config = make_inputs(tmp_path, scopes=1)
+    folder = group(config)
+    target = folder / "target-202.h5"
+    write = products.write_stamp_delivery_bundle
+
+    def competing_writer(path, bundle):
+        write(path, bundle)
+        with target.open("xb") as out:
+            out.write(b"another writer")
+
+    monkeypatch.setattr(products, "write_stamp_delivery_bundle", competing_writer)
+    with pytest.raises(FileExistsError):
+        run_detector_delivery(config)
+    assert target.read_bytes() == b"another writer"
+    assert not list(folder.glob(".delivery-*"))
+    assert not (folder / "complete.json").exists()
+    assert not (config.directory / "complete.json").exists()
+
+
 def test_interrupted_raw_group_is_recomputed_without_reusing_partial_files(tmp_path, monkeypatch):
     import photsim7.pipelines as api
 
@@ -260,17 +324,23 @@ def test_zero_raw_weight_preserves_undefined_measurement_and_blocks_scope_sum(tm
         run_detector_delivery(config, dry_run=True)
 
 
-def test_two_cli_processes_use_full_grid_and_can_resume_read_only(tmp_path):
+def _worker_environment():
     import os
-    import subprocess
-    import sys
     import photsim7
 
-    config = make_inputs(tmp_path, scopes=2)
     roots = [str(Path(__file__).resolve().parents[1] / "src"),
              str(Path(photsim7.__file__).resolve().parent.parent)]
     env = os.environ.copy()
     env["PYTHONPATH"] = os.pathsep.join(roots + [env["PYTHONPATH"]] if env.get("PYTHONPATH") else roots)
+    return env
+
+
+def test_two_cli_processes_use_full_grid_and_can_resume_read_only(tmp_path):
+    import subprocess
+    import sys
+
+    config = make_inputs(tmp_path, scopes=2)
+    env = _worker_environment()
     args = [sys.executable, "-m", "et_mainsim", "run", "et-detector-delivery",
             "--config", str(tmp_path / "config.json")]
     workers = [subprocess.Popen(

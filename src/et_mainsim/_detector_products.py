@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import math
 import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 import numpy as np
 
 from ._group_io import _digest, _no_symlinks, _sha
 from .reference_photometry import reduce_stamp_delivery_series_v1
+from .shared_exposure import _fsync_directory
 from .stamp_delivery import (
     STAMP_DELIVERY_SCHEMA_ID, StampDeliveryBundle, read_stamp_delivery_bundle,
     write_stamp_delivery_bundle,
@@ -159,7 +162,14 @@ def _bundle(run, scope, parent, target, history, planes, companion_sha):
 def _check_bundle(path, expected, *, verify):
     _no_symlinks(path)
     if not verify and not path.exists():
-        write_stamp_delivery_bundle(path, expected)
+        # The process-lifetime group lock serializes retries. Isolate the
+        # HDF5 writer's O_EXCL lock so a killed attempt cannot pin a target.
+        # Publish only the validated inode, never replacing a racing file.
+        with TemporaryDirectory(dir=path.parent, prefix=".delivery-") as scratch:
+            staged = Path(scratch) / path.name
+            write_stamp_delivery_bundle(staged, expected)
+            path.hardlink_to(staged)
+            _fsync_directory(path.parent)
     saved = read_stamp_delivery_bundle(path)
     for name, value in vars(expected).items():
         actual = getattr(saved, name)
