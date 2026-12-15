@@ -41,6 +41,16 @@ def _parser() -> argparse.ArgumentParser:
 
     run_parser = subparsers.add_parser("run", help="Run a maintained workflow.")
     run_subparsers = run_parser.add_subparsers(dest="workflow", required=True)
+    detector = run_subparsers.add_parser(
+        "et-detector-delivery", help="Deliver final DN parent groups and shared 27x27 target stamps.",
+    )
+    detector.add_argument("--config", type=Path, required=True)
+    detector_modes = detector.add_mutually_exclusive_group()
+    detector_modes.add_argument("--dry-run", action="store_true")
+    detector_modes.add_argument("--verify-only", action="store_true")
+    detector.add_argument("--scope-id", type=int, action="append", dest="scope_ids")
+    detector.add_argument("--shard-index", type=int, action="append", dest="shard_indices")
+    detector.add_argument("--worker-rank", type=int)
     equivalent = run_subparsers.add_parser(
         "et-equivalent-coadd",
         help="Run an explicit typed equivalent-coadd request and formal products.",
@@ -511,6 +521,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"Detector: {spec.detector.detector_id} {spec.detector.shape}")
             print(f"Frames: {spec.observation.resolved_n_frames}")
             print(f"Execution: {loaded.run_config.execution.backend}")
+        return 0
+    if args.command == "run" and args.workflow == "et-detector-delivery":
+        from et_mainsim.detector_delivery import DetectorDeliveryConfig, run_detector_delivery
+        try:
+            result = run_detector_delivery(
+                DetectorDeliveryConfig.from_file(args.config), shard_indices=args.shard_indices,
+                scope_ids=args.scope_ids, worker_rank=args.worker_rank,
+                dry_run=args.dry_run, verify_only=args.verify_only,
+            )
+        except (KeyError, OSError, RuntimeError, TypeError, ValueError) as error:
+            parser.error(str(error))
+        _json_print(result)
         return 0
     if args.command == "run" and args.workflow == "et-full-frame":
         try:

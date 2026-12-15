@@ -6,10 +6,7 @@ rendering, photometry and scope combination belong to Photsim7.
 
 from __future__ import annotations
 
-from contextlib import contextmanager
 from dataclasses import dataclass, replace
-import fcntl
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -22,6 +19,7 @@ import tomllib
 import numpy as np
 
 from .equivalent_coadd import _numeric_policy, _runtime_identity
+from ._group_io import _digest, _int, _json, _lock, _no_symlinks, _sha
 from .manifest import _atomic_write_json
 
 CONFIG_SCHEMA = "et_mainsim.legacy_expectation_config.v1"
@@ -33,29 +31,6 @@ _SINGLE_FIELDS = (
     "flux_electrons", "electron_rate", "normalized_flux",
     "effective_aperture_area_pix", "centroid_xy_pix", "quality", "input_quality",
 )
-
-
-def _json(path):
-    return json.loads(Path(path).read_text())
-
-
-def _digest(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"),
-                                     allow_nan=False).encode()).hexdigest()
-
-
-def _sha(path):
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def _int(value, name, minimum=0):
-    if type(value) is not int or value < minimum:
-        raise ValueError(f"{name} must be an integer >= {minimum}")
-    return value
 
 
 @dataclass(frozen=True)
@@ -160,27 +135,6 @@ class LegacyExpectationConfig:
             name: str(value) if isinstance(value, Path) else list(value) if isinstance(value, tuple) else value
             for name, value in vars(self).items()
         }}
-
-
-def _no_symlinks(path):
-    path = Path(path)
-    if any(p.is_symlink() for p in (path, *path.parents)):
-        raise ValueError(f"output paths must not contain symlinks: {path}")
-
-
-@contextmanager
-def _lock(path, *, wait=False):
-    _no_symlinks(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a") as stream:
-        try:
-            fcntl.flock(stream.fileno(), fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
-        except BlockingIOError as error:
-            raise RuntimeError(f"work item is already active: {path.name}") from error
-        try:
-            yield
-        finally:
-            fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
 
 
 def _input_files(config):

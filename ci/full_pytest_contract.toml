@@ -1,9 +1,9 @@
 schema_version = 1
 pytest_version = "9.0.3"
 python_versions = ["3.12", "3.13"]
-# Full suite inventory, including S5 per-frame geometry, bound DVA and stamp resume regressions.
-expected_collected = 1146
-nodeid_sha256 = "8572732ac38ae757f90f366c44e56ccbfbb9e77bc3fc3c4aaf9f732f85069eeb"
+# Full suite including detector delivery, cross-process shards and corruption checks.
+expected_collected = 1202
+nodeid_sha256 = "44327def8b4cbe866a5d42b962085a904928549d797551c20448758823a21277"
 allowed_skips = [
   "tests/test_galaxy_delivery_notebooks.py::test_galaxy_delivery_notebook_is_a_read_only_raw_coverage_v2_consumer",
   "tests/test_galaxy_delivery_notebooks.py::test_galaxy_campaign_summary_notebook_only_consumes_atomic_raw_coverage_summary",
@@ -12,6 +12,7 @@ test_files = [
   "tests/test_aster_saturation_validation.py",
   "tests/test_ci_workflow.py",
   "tests/test_cli.py",
+  "tests/test_detector_delivery.py",
   "tests/test_equivalent_coadd_workflow.py",
   "tests/test_config.py",
   "tests/test_configurable_inputs.py",
@@ -59,4 +60,4 @@ test_files = [
 
 [dependencies]
 et_coordinate_commit = "f9cec8038b021c9540a026b94e876dc3240071d1"
-photsim7_commit = "429b7687895ea97eca2f23d5c09b9f823bed3bee"
+photsim7_commit = "eaf57416648db299dc320fac142c9f6987de12bf"

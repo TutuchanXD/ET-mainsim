@@ -44,7 +44,7 @@ maintained Galaxy producer.
 The current full-test and release-engineering contracts are validated against
 ET-coordinate commit `f9cec8038b021c9540a026b94e876dc3240071d1`
 (version 0.1.2) and Photsim7 commit
-`429b7687895ea97eca2f23d5c09b9f823bed3bee` (version 0.5.11, including the formal equivalent, legacy expectation, reference photometry and calibration APIs). Install those exact
+`eaf57416648db299dc320fac142c9f6987de12bf` (version 0.5.11 with detector groups and same-exposure Stage 8 outputs). The commit matters because earlier 0.5.11 snapshots lack these interfaces. Install those exact
 dependency snapshots before installing the ET-mainsim wheel with `--no-deps`,
 then run `python -m pip check`.
 
@@ -67,6 +67,14 @@ it does not modify the developer environment.
 ET-mainsim is public; persistent self-hosted runners are intentionally not attached to the repository.
 See [CI operations](docs/devs/ci_operations.md) for the hosted security model,
 private-dependency review boundary, local commands, and unchanged required checks.
+
+### Detector groups and shared stamps
+
+Use [et-detector-delivery](docs/detector_delivery.md) for complete 10 s raw
+groups, 27 × 27 target crops with individual capture histories, and reference
+photometry. Workers can partition the same observing grid by scope and time.
+The detector dry run verifies the catalog, assets and rendering environment.
+It creates no output. A committed run can be verified without a GPU.
 
 ### Developer: continuous time-shard planning
 
@@ -177,7 +185,7 @@ locations, completion summary, or failure. Identity drift fails closed.
   Changing an input requires a new run ID or overwrite.
 - Legacy skips only an entirely complete workload; partial pickle/OA output is
   rejected and requires `--overwrite` or a new run ID.
-- `--dry-run` creates no output and initializes no catalog, PSF, CUDA, or Ray.
+- For the preset workflows, `--dry-run` creates no output and initializes no catalog, PSF, CUDA, or Ray.
 
 Shared-exposure full-frame stamps are configured by signed 64-bit source IDs,
 shape, and product keys. Their immutable target plan comes from authoritative

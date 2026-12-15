@@ -33,7 +33,7 @@ version = "0.1.2"
 [runtime_dependencies.photsim7]
 distribution = "photsim7"
 repository = "TutuchanXD/Photsim7"
-commit = "429b7687895ea97eca2f23d5c09b9f823bed3bee"
+commit = "eaf57416648db299dc320fac142c9f6987de12bf"
 version = "0.5.11"
 
 [files]
@@ -41,7 +41,10 @@ wheel = [
   "et_mainsim/__init__.py",
   "et_mainsim/__main__.py",
   "et_mainsim/aster_saturation_validation.py",
+  "et_mainsim/_detector_products.py",
+  "et_mainsim/_group_io.py",
   "et_mainsim/cli.py",
+  "et_mainsim/detector_delivery.py",
   "et_mainsim/equivalent_coadd.py",
   "et_mainsim/legacy_expectation.py",
   "et_mainsim/config.py",
@@ -129,6 +132,7 @@ sdist = [
   "docs/devs/v0.1.0_release_checklist.md",
   "docs/examples/et_full_frame_shared_exposure.run.toml",
   "docs/full_frame_validation.md",
+  "docs/detector_delivery.md",
   "docs/full_frame_workflow.md",
   "docs/equivalent_coadd_workflow.md",
   "docs/legacy_expectation_workflow.md",
@@ -162,6 +166,7 @@ sdist = [
   "scripts/run_science_independent_stamp_production.py",
   "scripts/science_independent_stamp_staged_slurm_array.sh",
   "scripts/validate_source_variability_stamp.py",
+  "scripts/prepare_detector_replay.py",
   "scripts/validate_legacy_expectation_workflow.py",
   "setup.cfg",
   "slurm/et_full_frame.sbatch",
@@ -177,7 +182,10 @@ sdist = [
   "src/et_mainsim/__init__.py",
   "src/et_mainsim/__main__.py",
   "src/et_mainsim/aster_saturation_validation.py",
+  "src/et_mainsim/_detector_products.py",
+  "src/et_mainsim/_group_io.py",
   "src/et_mainsim/cli.py",
+  "src/et_mainsim/detector_delivery.py",
   "src/et_mainsim/equivalent_coadd.py",
   "src/et_mainsim/legacy_expectation.py",
   "src/et_mainsim/config.py",
@@ -228,6 +236,7 @@ sdist = [
   "tests/test_aster_saturation_validation.py",
   "tests/test_ci_workflow.py",
   "tests/test_cli.py",
+  "tests/test_detector_delivery.py",
   "tests/test_equivalent_coadd_workflow.py",
   "tests/test_config.py",
   "tests/test_coverage_aware_stamp_analysis.py",
