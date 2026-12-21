@@ -45,8 +45,10 @@ The current full-test and release-engineering contracts are validated against
 ET-coordinate commit `f9cec8038b021c9540a026b94e876dc3240071d1`
 (version 0.1.2) and Photsim7 commit
 `eaf57416648db299dc320fac142c9f6987de12bf` (version 0.5.11 with detector groups and same-exposure Stage 8 outputs). The commit matters because earlier 0.5.11 snapshots lack these interfaces. Install those exact
-dependency snapshots before installing the ET-mainsim wheel with `--no-deps`,
-then run `python -m pip check`.
+dependency snapshots with `torch>=2.7,<2.16` before installing the ET-mainsim
+wheel with `--no-deps`, then run `python -m pip check`. The pinned Photsim7
+snapshot allows newer Torch releases. Kornia 0.8.3 calls `torch.jit.script`
+at import time, which fails with the PyTorch 2.16.0 CPU wheels.
 
 The maintained runtime requires `photsim7[gpu]>=0.5.11,<0.6`. Its imports use
 canonical or retained public APIs and do not require the 16 top-level facades

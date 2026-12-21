@@ -39,7 +39,8 @@ def install_plan(python: Path, root: Path, coordinate: Path, photsim: Path):
     pip = [str(python), '-m', 'pip']
     return [
         pip + ['install', '--upgrade', 'pip'],
-        pip + ['install', '--index-url', 'https://download.pytorch.org/whl/cpu', 'torch>=2.7,<3'],
+        # Kornia 0.8.3 imports torch.jit.script, absent from the 2.16 CPU wheels.
+        pip + ['install', '--index-url', 'https://download.pytorch.org/whl/cpu', 'torch>=2.7,<2.16'],
         pip + ['install', str(coordinate)],
         pip + ['install', '--no-deps', BATMAN_CP313_WHEEL],
         pip + ['install', str(photsim) + '[gpu]'],

@@ -168,10 +168,16 @@ def test_full_suite_uses_frozen_runtime_dependencies_and_no_science_data() -> No
 def test_full_suite_installs_release_tools_for_release_engineering_tests() -> None:
     from ci.run_local import BATMAN_CP313_WHEEL, install_plan
     from packaging.requirements import Requirement
+    with (_ROOT / "pyproject.toml").open("rb") as stream:
+        dependencies = tomllib.load(stream)["project"]["dependencies"]
+    torch_requirement, = (dep for dep in dependencies if Requirement(dep).name == "torch")
+    torch_versions = Requirement(torch_requirement).specifier
+    assert "2.15.0+cpu" in torch_versions
+    assert "2.16.0+cpu" not in torch_versions
     commands = install_plan(Path('/python'), Path('/repo'), Path('/coordinate'), Path('/photsim'))
     assert commands == [
         ['/python', '-m', 'pip', 'install', '--upgrade', 'pip'],
-        ['/python', '-m', 'pip', 'install', '--index-url', 'https://download.pytorch.org/whl/cpu', 'torch>=2.7,<3'],
+        ['/python', '-m', 'pip', 'install', '--index-url', 'https://download.pytorch.org/whl/cpu', torch_requirement],
         ['/python', '-m', 'pip', 'install', '/coordinate'],
         ['/python', '-m', 'pip', 'install', '--no-deps', BATMAN_CP313_WHEEL],
         ['/python', '-m', 'pip', 'install', '/photsim[gpu]'],
