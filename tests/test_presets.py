@@ -145,7 +145,7 @@ def test_project_declares_matplotlib_for_formal_analysis_figures() -> None:
 def test_project_declares_torch_for_formal_analysis_apertures() -> None:
     payload = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 
-    assert "torch>=2.7,<3" in payload["project"]["dependencies"]
+    assert "torch>=2.7,<2.16" in payload["project"]["dependencies"]
 
 
 def test_required_photsim7_runtime_capabilities_are_importable() -> None:
